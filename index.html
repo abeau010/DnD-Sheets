@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D&D Sheets</title>
+    <!-- Link to CSS file -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app-container">
+        <header>
+            <h1 id="char-name">Name</h1>
+            <p>Level <span id="char-level">0</span> <span id="char-subclass"></span> </span> <span id="char-class">Class</span></p>
+            <p><span id="char-race">Human</span></p>
+            <p><span id="char-background">None</span></p>
+        </header>
+
+        <section class="card">
+            <h2>Vitals</h2>
+            <div class="stat-row">
+                <span>HP:</span>
+                <button id="btn-damage">-</button>
+                <span id="char-hp">0 / 0</span>
+                <button id="btn-heal">+</button>
+            </div>
+            <div class="stat-row">
+                <span>Temp HP:</span>
+                <button id="btn-tempdown">-</button>
+                <span id="char-temphp">0</span>
+                <button id="btn-tempup">+</button>
+            </div>
+            <div class="stat-row">
+                <span>Armor Class:</span>
+                <button id="btn-acdown">-</button>
+                <span id="char-ac">0</span>
+                <button id="btn-acup">+</button>
+            </div>
+        </section>
+
+        <details class="card">
+            <summary class="collapsible-header">
+                <h2>Class/Race Actions</h2>
+            </summary>
+
+            <div id="action-list"></div>
+        </details>
+
+        <details class="card">
+            <summary class="collapsible-header">
+                <h2>Spellbook</h2>
+            </summary>
+
+            <div class="spellbook-controls">
+                <span id="prep-counter">Prepared: 0 / 6</span>
+                <label>
+                    <input type="checkbox" id="filter-prepared"> Show Prepared Only
+                </label>
+            </div>
+
+            <div id="spell-list"></div>
+        </details>
+    </div>
+
+    <!-- Link to JS files -->
+     <script src="spells.js"></script>
+     <script src="actions.js"></script>
+     <script src="app.js"></script>
+</body>
+</html>
