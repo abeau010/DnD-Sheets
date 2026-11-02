@@ -143,64 +143,101 @@ function renderSpells() {
         counterEl.innerText = `Prepared: ${preparedCount} / ${maxPrepared}`;
     }
 
-    siteData.characterData.spells.forEach((spellEntry) => {
-        const spell = SPELL_CATALOGUE[spellEntry.name];
-        if (!spell) return;
+    for (let lvl = 0; lvl <= 9; lvl++) {
+        const levelSpells = siteData.characterData.spells.filter(entry => {
+            const spellData = SPELL_CATALOGUE[entry.name];
+            if (!spellData || spellData.level !== lvl) return false;
+            if (showPreparedOnly && !entry.prepared && !entry.alwaysPrepared) return false;
+            return true;
+        });
 
-        if (showPreparedOnly && !spellEntry.prepared) return;
+        const slotObj = lvl > 0 ? siteData.characterData.resources.spellSlots.find(s => s.level === lvl) : null;
+        const hasSlots = slotObj && slotObj.max > 0;
 
-        let spellItem = document.createElement("details");
-        spellItem.className = "spell-item";
-        if (!spellEntry.prepared) {
-            spellItem.classList.add("unprepared-spell");
+        if (levelSpells.length === 0 && !hasSlots) continue;
+
+        const groupHeader = document.createElement("div");
+        groupHeader.className = "spell-level-header";
+
+        const titleSpan = document.createElement("span");
+        titleSpan.innerText = lvl === 0 ? "Cantrips" :  `Level ${lvl}`;
+        groupHeader.appendChild(titleSpan);
+
+        if (hasSlots) {
+            const slotsContainer = document.createElement("div");
+            slotsContainer.className = "slot-tracker";
+
+            for (let i = 0; i < slotObj.max; i++) {
+                const slotBox = document.createElement("input");
+                slotBox.type = "checkbox";
+                slotBox.className = "slot-checkbox";
+                slotBox.checked = i < slotObj.used;
+
+                slotBox.addEventListener("change", () => {
+                    const allBoxes = slotsContainer.querySelectorAll(".slot-checkbox");
+                    slotObj.used = Array.from(allBoxes).filter(box => box.checked).length;
+                    saveData();
+                });
+
+                slotsContainer.appendChild(slotBox);
+            }
+            groupHeader.appendChild(slotsContainer);
         }
+        container.appendChild(groupHeader);
 
-        let summary = document.createElement("summary");
-        summary.className = "spell-summary";
+        levelSpells.forEach((spellEntry) => {
+            const spell = SPELL_CATALOGUE[spellEntry.name];
 
-        let levelText = spell.level === 0 ? "Cantrip" : `Level ${spell.level}`;
+            let spellItem = document.createElement("details");
+            spellItem.className = "spell-item";
+            if (!spellEntry.prepared) {
+                spellItem.classList.add("unprepared-spell");
+            }
 
-        /* let prepControlHTML = "";
-        if (spell.level === 0) {
-            prepControlHTML = `<span class="prep-badge">Cantrip</span>`;
-        } else if (spellEntry.alwaysPrepared) {
-            prepControlHTML = `<span class="prep-badge">Domain</span>`;
-        } else {
-            prepControlHTML = `<input type="checkbox" class="prep-checkbox" ${spellEntry.prepared ? "checked" : ""}>`;
-        } */
+            let summary = document.createElement("summary");
+            summary.className = "spell-summary";
 
-        summary.innerHTML = `
-            <span class="spell-name">${spellEntry.name}</span>
-            <span class="spell-level-text">${levelText}</span>
-        `;
+            let levelText = spell.level === 0 ? "Cantrip" : `Level ${spell.level}`;
 
-        /* const checkbox = summary.querySelector(".prep-checkbox");
-        if (checkbox) {
-            checkbox.addEventListener("click", (e) => {
-                e.stopPropagation();
+            /* let prepControlHTML = "";
+            if (spell.level === 0) {
+                prepControlHTML = `<span class="prep-badge">Cantrip</span>`;
+            } else if (spellEntry.alwaysPrepared) {
+                prepControlHTML = `<span class="prep-badge">Domain</span>`;
+            } else {
+                prepControlHTML = `<input type="checkbox" class="prep-checkbox" ${spellEntry.prepared ? "checked" : ""}>`;
+            } */
 
-                spellEntry.prepared = checkbox.checked;
-                saveData();
-                renderSpells();
-            });
-        } */
+            summary.innerHTML = `<span class="spell-name">${spellEntry.name}</span>`;
 
-        let detailsBlock = document.createElement("div");
-        detailsBlock.className = "spell-details";
+            /* const checkbox = summary.querySelector(".prep-checkbox");
+            if (checkbox) {
+                checkbox.addEventListener("click", (e) => {
+                    e.stopPropagation();
 
-        detailsBlock.innerHTML = `
-            <p><strong>Casting Time:</strong> ${spell.action}</p>
-            <p><strong>Range:</strong> ${spell.range}</p>
-            <p><strong>Components:</strong> ${spell.components}</p>
-            <p><strong>Duration:</strong> ${spell.duration}</p>
-            <hr class="spell-divider">
-            <p>${formatDescription(spell.description)}</p>
-        `;
+                    spellEntry.prepared = checkbox.checked;
+                    saveData();
+                    renderSpells();
+                });
+            } */
 
-        spellItem.appendChild(summary);
-        spellItem.appendChild(detailsBlock);
-        container.appendChild(spellItem);
-    });
+            let detailsBlock = document.createElement("div");
+            detailsBlock.className = "spell-details";
+
+            detailsBlock.innerHTML = `
+                <p><strong>Casting Time:</strong> ${spell.action}</p>
+                <p><strong>Range:</strong> ${spell.range}</p>
+                <p><strong>Components:</strong> ${spell.components}</p>
+                <p><strong>Duration:</strong> ${spell.duration}</p>
+                <hr class="spell-divider">
+                <p>${formatDescription(spell.description)}</p>
+            `;
+
+            spellItem.appendChild(summary);
+            spellItem.appendChild(detailsBlock);
+            container.appendChild(spellItem);
+        });
+    }
 }
 
 document.getElementById("filter-prepared")?.addEventListener("change", renderSpells);
@@ -254,6 +291,7 @@ function saveData() {
         level: siteData.characterData.basics.level,
         currentHp: siteData.characterData.vitals.hp.current,
         tempHp: siteData.characterData.vitals.hp.temp,
+        ac: siteData.characterData.vitals.ac,
         hitDiceCurrent: siteData.characterData.resources.hitDice.current,
         spellSlots: siteData.characterData.resources.spellSlots,
         customTrackers: siteData.characterData.resources.customTrackers,
@@ -271,6 +309,7 @@ function loadData() {
         siteData.characterData.basics.level = liveState.level ?? siteData.characterData.basics.level;
         siteData.characterData.vitals.hp.current = liveState.currentHp ?? siteData.characterData.vitals.hp.current;
         siteData.characterData.vitals.hp.temp = liveState.tempHp ?? 0;
+        siteData.characterData.vitals.ac = liveState.ac ?? siteData.characterData.vitals.ac;
 
         if (liveState.hitDiceCurrent !== undefined) {
             siteData.characterData.resources.hitDice.current = liveState.hitDiceCurrent;
@@ -282,7 +321,12 @@ function loadData() {
             siteData.characterData.resources.customTrackers = liveState.customTrackers;
         }
         if (liveState.spells) {
-            siteData.characterData.spells = liveState.spells;
+            siteData.characterData.spells.forEach(codeSpell => {
+                const savedSpell = liveState.spells.find(s => s.name === codeSpell.name);
+                if (savedSpell && !codeSpell.alwaysPrepared) {
+                    codeSpell.prepared = savedSpell.prepared;
+                }
+            });
         }
     }
     renderUI();
